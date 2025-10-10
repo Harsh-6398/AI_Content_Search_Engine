@@ -1,28 +1,24 @@
-require('dotenv').config(); // Loads environment variables from .env file
-
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const connectDB = require('./config/db');
 
-// Import routes
-const analyzeRoutes = require('./routes/analyze');
-const competitorsRoutes = require('./routes/competitors');
-const generateStrategyRoutes = require('./routes/generate-strategy');
-const trendsRoutes = require('./routes/trends');
+// Connect to Database
+connectDB();
 
 const app = express();
-const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Define API endpoints
-app.use('/api/analyze', analyzeRoutes);
-app.use('/api/competitors', competitorsRoutes);
-app.use('/api/generate-strategy', generateStrategyRoutes);
-app.use('/api/trends', trendsRoutes);
+// Define Routes
+app.use('/api/trends', require('./routes/trendsRoutes'));
+app.use('/api/analyze', require('./routes/analyzeRoutes'));
+app.use('/api/competitors', require('./routes/competitorRoutes'));
+app.use('/api/strategy', require('./routes/strategyRoutes'));
+app.use('/api/history', require('./routes/historyRoutes'));
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`✅ Backend server running on http://localhost:${PORT}`);
-});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));

@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import useSWR from 'swr';
 
-// A simple fetcher function that SWR will use
 const fetcher = (url) => fetch(url).then((res) => res.json());
 
-export default function TrendDiscovery() {
-  // State to hold the user's input topic
+// NEW: Now accepts a prop to notify the parent when a topic is selected
+export default function TrendDiscovery({ onTopicSelect }) {
   const [topic, setTopic] = useState('ai content strategy');
-
-  // State to trigger the fetch when the user clicks the button
   const [searchTerm, setSearchTerm] = useState(topic);
 
-  // SWR will fetch the data, and handle loading and error states for us
   const { data, error, isLoading } = useSWR(
     `http://localhost:3001/api/trends?topic=${encodeURIComponent(searchTerm)}`,
     fetcher
@@ -23,7 +19,6 @@ export default function TrendDiscovery() {
 
   return (
     <div className="space-y-4">
-      {/* Input and Button for searching */}
       <div className="flex items-center gap-2">
         <input
           type="text"
@@ -41,25 +36,30 @@ export default function TrendDiscovery() {
         </button>
       </div>
 
-      {/* Display loading message */}
       {isLoading && <p>Loading trends...</p>}
-
-      {/* Display error message if something goes wrong */}
       {error && <p className="text-red-500">Failed to fetch trends. Is the backend running?</p>}
 
-      {/* Display the results */}
       {data && (
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold">Trending Keywords for "{searchTerm}"</h3>
-          {data.items.map((item, index) => (
-            <div key={index} className="p-4 border rounded-lg shadow-sm">
-              <p className="font-bold">{item.keyword}</p>
-              <div className="flex items-center gap-4 text-sm text-gray-600">
-                <span className="capitalize">Platform: {item.platform}</span>
-                <span>Score: {item.score}</span>
+          {/* ROBUSTNESS: Check if data.items is a valid array */}
+          {Array.isArray(data.items) && data.items.length > 0 ? (
+            data.items.map((item, index) => (
+              <div 
+                key={index} 
+                className="p-3 border rounded-lg bg-gray-50 hover:bg-blue-50 cursor-pointer"
+                // NEW FEATURE: Click a trend to update the Strategy Generator
+                onClick={() => onTopicSelect(item.keyword)}
+              >
+                <p className="font-bold text-sm">{item.keyword}</p>
+                <div className="flex items-center gap-4 text-xs text-gray-600">
+                  <span className="capitalize">Platform: {item.platform}</span>
+                  <span>Score: {item.score}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          ) : (
+            <p className="text-gray-500">No trends found for this topic.</p>
+          )}
         </div>
       )}
     </div>
