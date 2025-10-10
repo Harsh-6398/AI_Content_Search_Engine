@@ -38,15 +38,31 @@ async function fetchYouTube(topic) {
   }
 }
 
+// This is the corrected function for your dataFetcherService.js file
+
 async function fetchReddit(topic) {
   try {
     console.log(`Fetching from Reddit for: ${topic}`);
-    const url = `https://www.reddit.com/search.json?q=${encodeURIComponent(topic)}&sort=new&limit=10`;
+    
+    // FIX 1: Changed sort from 'new' to 'relevance' for much better results.
+    const url = `https://www.reddit.com/search.json?q=${encodeURIComponent(topic)}&sort=relevance&limit=25`;
+
     const res = await fetch(url, { headers: { "User-Agent": "AIContentEngine/1.0" } });
     if (!res.ok) return [];
+    
     const json = await res.json();
     const posts = (json?.data?.children ?? []).map((c) => c.data);
-    return posts.map((p) => ({ keyword: p.title, platform: "reddit", score: (p.ups ?? 1) + (p.num_comments ?? 0) }));
+    
+    return posts
+      .map((p) => ({
+        keyword: p.title,
+        platform: "reddit",
+        score: (p.ups ?? 0) + (p.num_comments ?? 0), // Calculate score
+        url: `https://www.reddit.com${p.permalink}` // Include the direct URL
+      }))
+      // FIX 2: Added a filter to only include posts with a score of 10 or more.
+      .filter(p => p.score >= 10);
+
   } catch (error) {
     console.error('Error fetching from Reddit:', error.message);
     return [];
