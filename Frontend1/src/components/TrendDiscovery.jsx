@@ -1,55 +1,100 @@
 import React, { useState } from 'react';
 import useSWR from 'swr';
+import { Search, Loader, Youtube, MessageSquare } from 'lucide-react';
 
 const fetcher = (url) => fetch(url).then((res) => res.json());
 
-export default function TrendDiscovery({ onTopicSelect }) {
-  const [topic, setTopic] = useState('ai content strategy');
+const groupTrendsByPlatform = (items) => {
+  if (!items) return {};
+  return items.reduce((acc, item) => {
+    const { platform } = item;
+    if (!acc[platform]) {
+      acc[platform] = [];
+    }
+    acc[platform].push(item);
+    return acc;
+  }, {});
+};
+
+export default function TrendDiscovery({ onAnalyzeTrend }) {
+  const [topic, setTopic] = useState('cricket craze');
   const [searchTerm, setSearchTerm] = useState(topic);
 
   const { data, error, isLoading } = useSWR(
     `http://localhost:3001/api/trends?topic=${encodeURIComponent(searchTerm)}`,
-    fetcher
+    fetcher,
+    { revalidateOnFocus: false }
   );
 
   const handleSearch = () => setSearchTerm(topic);
 
+  const groupedData = data ? groupTrendsByPlatform(data.items) : {};
+
+  const PlatformIcon = ({ platform }) => {
+    if (platform.toLowerCase().includes('youtube')) return <Youtube className="youtube-icon" size={20} />;
+    if (platform.toLowerCase().includes('reddit')) return <MessageSquare className="reddit-icon" size={20} />;
+    return null;
+  };
+
+  // const handleAnalyzeClick = (item) => {
+  //   if (onTopicSelect) {
+  //     onTopicSelect(item.keyword);
+  //   }
+  // };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div className="input-group">
+    <div className="component-wrapper">
+      <div className="search-bar">
         <input
           type="text"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="Enter a topic..."
-          className="component-input"
+          onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+          placeholder="Enter a topic like 'AI in marketing'..."
+          className="search-input"
         />
-        <button onClick={handleSearch} disabled={isLoading} className="component-button">
-          {isLoading ? 'Searching...' : 'Search'}
+        <button onClick={handleSearch} disabled={isLoading} className="search-button">
+          {isLoading ? <Loader className="spinning" size={20} /> : <Search size={20} />}
+          <span>{isLoading ? 'Discovering...' : 'Discover Trends'}</span>
         </button>
       </div>
 
-      {isLoading && <p>Loading trends...</p>}
-      {error && <p>Failed to fetch trends. Is the backend running?</p>}
+      {isLoading && (
+        <div className="loading-state">
+          <div className="loader-spinner"></div>
+          <p>Searching YouTube and Reddit for "{searchTerm}"...</p>
+        </div>
+      )}
+      {error && <div className="error-message">Failed to fetch trends. Is the backend server running?</div>}
 
-      {data && (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-          {Array.isArray(data.items) && data.items.length > 0 ? (
-            data.items.map((item, index) => (
-              <div 
-                key={index} 
-                className="component-card"
-                onClick={() => onTopicSelect(item.keyword)}
-                style={{cursor: 'pointer'}}
-              >
-                <p className="font-bold text-gray-900">{item.keyword}</p>
-                <div className="text-sm text-gray-600">
-                  <span>Platform: {item.platform}</span> | <span>Score: {item.score}</span>
+      {data && !isLoading && (
+        <div className="trends-container">
+          {Object.keys(groupedData).length > 0 ? (
+            Object.entries(groupedData).map(([platform, items]) => (
+              <div key={platform} className="platform-group">
+                <h3 className="platform-title">
+                  <PlatformIcon platform={platform} />
+                  Trending on {platform}
+                </h3>
+                <div className="trends-grid">
+                  {items.map((item, index) => (
+                    // 2. Pass the entire `item` object when clicked
+                    <div key={index} className="trend-card" onClick={() => onAnalyzeTrend(item)}>
+                      <div className="trend-card-header">
+                        <h4 className="trend-keyword">{item.keyword}</h4>
+                        <div className="trend-score">{item.score}</div>
+                      </div>
+                      <div className="trend-meta">
+                        <span className="trend-source">{item.source || 'General Topic'}</span>
+                        <button className="analyze-button">Analyze</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))
           ) : (
-            <p>No trends found for this topic.</p>
+            <p className="no-results">No trends found for "{searchTerm}". Try a broader topic.</p>
           )}
         </div>
       )}

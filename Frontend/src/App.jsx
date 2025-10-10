@@ -232,7 +232,7 @@ function App() {
               </div>
               <div>
                 <h1 className="text-xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 bg-clip-text text-transparent">
-                  AI Strategy Engine
+                  TrendPilot AI
                 </h1>
                 <p className="text-xs text-gray-600">Powered by Intelligence</p>
               </div>
